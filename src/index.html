@@ -4235,5 +4235,66 @@ window.__LYBH_STATE__=function(){return snapshot();};
   show(fromHash(), false);
 })();
 </script>
+<!-- ===== PakePlus / WebView 适配补丁：整段删除不影响原页面功能 ===== -->
+<style>
+  body.pp-present .topbar{display:none!important}
+  body.pp-present .stage{height:100vh}
+  html.pp-narrow .brand p{display:none}
+</style>
+<script>
+(function(){
+  "use strict";
+  /* 1) 窗口自适应：窗口宽度小于设计宽度时整体等比缩放，
+        避免在 PakePlus 默认 800x600 窗口或手机/平板上出现横向错位 */
+  var shell = document.querySelector(".shell");
+  var BASE = 1560, MIN = 0.45;
+  function reset(){
+    if(!shell) return;
+    shell.style.transform = "";
+    shell.style.transformOrigin = "";
+    shell.style.width = "";
+    shell.style.height = "";
+  }
+  function fit(){
+    if(!shell) return;
+    var w = window.innerWidth || document.documentElement.clientWidth || 0;
+    var h = window.innerHeight || document.documentElement.clientHeight || 0;
+    if(!w || !h) return;
+    document.documentElement.classList.toggle("pp-narrow", w < 1360);
+    var s = Math.min(1, w / BASE);
+    if(s >= 0.999 || s < MIN){ reset(); return; }
+    shell.style.transformOrigin = "top left";
+    shell.style.transform = "scale(" + s.toFixed(4) + ")";
+    shell.style.width = (100 / s).toFixed(4) + "%";
+    shell.style.height = (h / s).toFixed(1) + "px";
+  }
+  window.addEventListener("resize", fit);
+  window.addEventListener("orientationchange", fit);
+  window.addEventListener("load", fit);
+  fit();
+  setTimeout(fit, 400);
+  setTimeout(fit, 1200);
+
+  /* 2) 全屏兜底：打包后的 WebView 里 requestFullscreen 可能被拒绝，
+        此时改用隐藏顶栏的演示模式，保证现场演示时有整屏效果 */
+  var bf = document.getElementById("btnFull");
+  function enterPresent(on){
+    document.body.classList.toggle("pp-present", !!on);
+    if(bf) bf.textContent = on ? "\u26f6 \u9000\u51fa\u5168\u5c4f" : "\u26f6 \u5168\u5c4f";
+    fit();
+  }
+  if(bf){
+    bf.addEventListener("click", function(){
+      setTimeout(function(){
+        if(document.fullscreenElement || document.webkitFullscreenElement) return;
+        enterPresent(!document.body.classList.contains("pp-present"));
+      }, 280);
+    });
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Escape" && document.body.classList.contains("pp-present")) enterPresent(false);
+  });
+})();
+</script>
 </body>
 </html>
